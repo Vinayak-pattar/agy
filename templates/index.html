@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Track and share Google Cloud BigQuery Release Notes with a sleek, interactive dashboard.">
+    <title>BigQuery Release Notes Explorer</title>
+    <!-- Modern Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Main Style Sheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="bg-glow"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <svg class="logo-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM13 17H11V15H13V17ZM13 13H11V7H13V13Z" fill="currentColor"/>
+                </svg>
+                <div class="logo-text">
+                    <h1>BigQuery</h1>
+                    <span class="sub-logo">Release Notes Tracker</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <span id="last-updated" class="last-updated">Last updated: Never</span>
+                <button id="btn-refresh" class="btn btn-primary btn-refresh">
+                    <svg id="refresh-icon" class="icon-spin-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                    </svg>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Controls -->
+        <section class="controls-section glass">
+            <!-- Search & Filters -->
+            <div class="search-bar">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="search-input" placeholder="Search release notes by keyword (e.g. Gemini, SQL, query)..." aria-label="Search release notes">
+                <button id="btn-clear-search" class="btn-clear-search" aria-label="Clear search" style="display: none;">&times;</button>
+            </div>
+
+            <!-- Filter Pills -->
+            <div class="filters-container">
+                <span class="filter-label">Filter by type:</span>
+                <div class="filter-pills" id="filter-pills">
+                    <button class="pill active" data-type="all">All <span class="badge" id="count-all">0</span></button>
+                    <button class="pill" data-type="feature">Features <span class="badge badge-feature" id="count-feature">0</span></button>
+                    <button class="pill" data-type="issue">Issues <span class="badge badge-issue" id="count-issue">0</span></button>
+                    <button class="pill" data-type="deprecation">Deprecations <span class="badge badge-deprecation" id="count-deprecation">0</span></button>
+                    <button class="pill" data-type="general">General <span class="badge badge-general" id="count-general">0</span></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Feedback & Status Alerts -->
+        <div id="status-alert" class="status-alert hide">
+            <span id="status-message">Loading release notes...</span>
+        </div>
+
+        <!-- Release Notes Container -->
+        <main class="release-notes-container" id="notes-list">
+            <!-- Loading Skeleton (Placeholder for smooth initial load) -->
+            <div class="skeleton-card">
+                <div class="skeleton-line title"></div>
+                <div class="skeleton-item">
+                    <div class="skeleton-line tag"></div>
+                    <div class="skeleton-line text"></div>
+                    <div class="skeleton-line text short"></div>
+                </div>
+                <div class="skeleton-item">
+                    <div class="skeleton-line tag"></div>
+                    <div class="skeleton-line text"></div>
+                </div>
+            </div>
+            <div class="skeleton-card">
+                <div class="skeleton-line title"></div>
+                <div class="skeleton-item">
+                    <div class="skeleton-line tag"></div>
+                    <div class="skeleton-line text"></div>
+                    <div class="skeleton-line text short"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Twitter Composer Modal (Glassmorphism Modal) -->
+    <div id="tweet-modal" class="modal-overlay hide">
+        <div class="modal-container glass">
+            <header class="modal-header">
+                <h2>Share on X (Twitter)</h2>
+                <button id="btn-close-modal" class="btn-close" aria-label="Close modal">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </header>
+            
+            <div class="modal-body">
+                <div class="preview-card-compact">
+                    <span class="preview-label">Selected Note Snapshot</span>
+                    <div class="preview-meta">
+                        <span id="tweet-note-date" class="meta-date">June 15, 2026</span>
+                        <span id="tweet-note-type" class="badge">Feature</span>
+                    </div>
+                    <p id="tweet-note-snippet" class="preview-text">Note summary text...</p>
+                </div>
+
+                <div class="input-group">
+                    <label for="tweet-textarea">Compose your Tweet</label>
+                    <textarea id="tweet-textarea" rows="5" maxlength="280" placeholder="What's happening?"></textarea>
+                    <div class="textarea-footer">
+                        <span class="hashtag-helper">Tip: You can customize the text below.</span>
+                        <span id="char-counter" class="char-counter">280</span>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="modal-footer">
+                <button id="btn-cancel-tweet" class="btn btn-secondary">Cancel</button>
+                <button id="btn-post-tweet" class="btn btn-twitter">
+                    <!-- Custom SVG representing X / Twitter Logo -->
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                    </svg>
+                    <span>Share Draft</span>
+                </button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- JavaScript Script -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
